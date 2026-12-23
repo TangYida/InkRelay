@@ -1,0 +1,13 @@
+[Unit]
+Description=InkRelay shared Markdown inbox
+
+[Service]
+Type=simple
+WorkingDirectory=%h/InkRelay
+ExecStart=/usr/bin/python3 -B -m inkrelay watch %h/InkRelay-Demo --backend demo
+Restart=on-failure
+RestartSec=30s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

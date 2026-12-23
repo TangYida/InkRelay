@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>怎么在别的电脑上使用本机的 Codex</title>
+<style>
+:root{color-scheme:dark;--bg:#080908;--lime:#baff59;--ink:#f1f3ef;--muted:#a7afa5;--line:#2b302a;--mono:SFMono-Regular,Consolas,"Liberation Mono",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+::selection{color:var(--bg);background:var(--lime)}
+button,a{font:inherit;color:inherit;cursor:pointer;text-decoration:none}
+button{background:none;padding:0;border:0}
+a:hover,button:hover{color:var(--lime)}
+:focus-visible{outline:2px solid var(--lime);outline-offset:5px}
+[hidden]{display:none!important}
+.wrap{width:min(1090px,90%);margin:auto}
+header{border-bottom:1px solid var(--line)}
+nav,.logo,.actions,footer,.run,.cmd,.label,.tabs{display:flex;align-items:center}
+nav{height:72px;gap:32px;font-size:14px;color:var(--muted)}
+.logo{margin-right:auto;color:var(--ink);gap:9px;font:600 21px/1 var(--mono);letter-spacing:-.95px}
+.logo svg{width:29px;height:29px}
+.navChat{color:var(--lime);font-weight:550}
+.navChat:after{content:" ↗"}
+.hero{display:grid;grid-template-columns:1.35fr 1fr;align-items:center;gap:4%;padding:clamp(55px,9vw,116px) 0}
+.label,.number,footer{font:13px var(--mono);letter-spacing:.04em;color:var(--muted)}
+.label{gap:10px;margin:0 0 24px}
+.label:before{content:"";width:8px;height:8px;background:var(--lime)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(36px,4.65vw,60px);font-weight:680;line-height:1.25;letter-spacing:-.05em}
+h1 span{display:block}
+h1 b{color:var(--lime);font:600 1.02em var(--mono);letter-spacing:-.065em}
+.hero p{max-width:31em;color:#c0c6bc;font-size:17px;margin-top:22px;line-height:1.85}
+#scene{width:100%;height:auto}
+.actions{gap:24px;margin-top:30px;font-size:15px}
+.open{display:inline-flex;align-items:center;gap:20px;padding:10px 20px;background:var(--lime);border-radius:7px;font-weight:650;color:#080908}
+.open:hover{background:#ceff88;color:#080908}
+.open svg{width:18px;height:18px}
+.actions a+a{color:#c3c9c1}
+.actions a+a:hover{color:var(--lime)}
+section{border-top:1px solid var(--line);padding:54px 0 64px;display:grid;grid-template-columns:24% 1fr;gap:5%}
+.number{color:var(--lime);margin:4px 0 10px}
+h2{font-size:27px;letter-spacing:-.035em;line-height:1.5}
+.body{min-width:0;color:#c1c7bf;overflow-wrap:anywhere}
+.body>p+p{margin-top:14px}
+strong,h3{color:var(--ink);font-weight:600}
+code{font: .94em/1.6 var(--mono);color:#d7edbf}
+.note{font-size:14px;color:var(--muted)}
+.example{margin-top:25px;border-left:2px solid var(--lime);padding-left:20px}
+.example p+p{margin-top:7px}
+.example span{font:13px var(--mono);color:var(--lime);margin-right:13px}
+.tabs{gap:24px;margin:24px 0 12px;border-bottom:1px solid var(--line)}
+.tabs button{font-weight:500;color:var(--muted);font-size:15px;border-bottom:2px solid transparent;padding:7px 1px 10px}
+.tabs button[aria-pressed=true]{color:var(--lime);border-bottom-color:var(--lime)}
+.tabs button:hover{color:var(--ink)}
+article{padding-top:13px}
+h3{font-size:17px;line-height:1.6}
+article p{margin:6px 0 14px;font-size:15px}
+article h3:not(:first-child){margin-top:28px}
+.run{gap:12px;margin-top:18px;font-size:13px;color:var(--muted);font-family:var(--mono)}
+.cmd{border:1px solid var(--line);background:#111410;padding:11px 12px 11px 16px;gap:12px;border-radius:7px;margin:6px 0 10px}
+.cmd code{color:#ddfbc0;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.cmd button{margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap;padding:2px 6px}
+.cmd button:hover{color:var(--lime)}
+footer{border-top:1px solid var(--line);justify-content:space-between;padding:26px 0 34px;gap:16px;font-size:13px}
+footer a{color:var(--lime)}
+@media(max-width:800px){
+  .hero{grid-template-columns:1fr;gap:0;padding:40px 0 48px}
+  #scene{grid-row:1;width:min(52%,242px);margin:0 auto 26px}
+  .hero p{font-size:16px;margin-top:15px}
+  h1{font-size:clamp(33px,7.7vw,50px)}
+  section{grid-template-columns:1fr;gap:22px;padding:36px 0}
+  nav{gap:16px;height:60px}
+  .logo{font-size:19px}
+  .number{margin:0 0 6px}
+  .label{font-size:12px;margin-bottom:12px}
+  .tabs{gap:4vw}
+}
+@media(max-width:500px){
+  nav a:not(.navChat):not(.logo){display:none}
+  .tabs{justify-content:space-between;gap:0}
+  .tabs button{font-size:13px}
+  body{font-size:15px}
+  h2{font-size:24px}
+  .actions{gap:19px}
+  .cmd code{font-size:13px}
+}
+@media(prefers-reduced-motion:no-preference){.cursor{animation:blink 1.3s steps(2,end) infinite}@keyframes blink{50%{opacity:.2}}}
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="页面导航">
+    <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="6" fill="#baff59"/><path d="m8 10 6 6-6 6m9 0h7" fill="none" stroke="#080908" stroke-width="2.7" stroke-linecap="square"/></svg>InkRelay</a>
+    <a href="#about">能做什么</a><a href="#setup">怎么配置</a>
+    <a class="navChat" href="chat.html">打开 Chat</a>
+  </nav>
+</header>
+<main class="wrap" id="top">
+  <div class="hero">
+    <div>
+      <div class="label">AUV / 01 &nbsp; INKRELAY</div>
+      <h1>怎么在别的电脑上<span>使用本机的 <b>Codex</b></span></h1>
+      <p>朋友在 Windows 上发来一份笔记，你的 Mac 用 Codex 整理。两个人打开同一个文件夹，就能看到对话和改好的稿子。</p>
+      <div class="actions">
+        <a class="open" href="chat.html">打开 Chat<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></a>
+        <a href="#setup">第一次用？看配置 ↓</a>
+      </div>
+    </div>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 278" id="scene" aria-hidden="true">
+ <defs>
+  <pattern id="dot" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M1 1h1v1H1z" fill="#434842"/></pattern>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#344328" stroke-width=".85"/></pattern>
+  <pattern id="keys" width="14" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)"><rect width="11" height="7" x="1" y="1" rx=".7" fill="#080908" stroke="#828981"/></pattern>
+ </defs>
+ <rect x="6" y="6" width="388" height="266" fill="url(#dot)"/>
+ <g stroke="#5f675c" stroke-width="1.1"><path d="M7 15h16M15 7v16m362-8h16m-8-8v16M7 263h16m-8-8v16m362-8h16m-8-8v16"/></g>
+ <g stroke-linejoin="round" stroke-width="2" stroke="#c7cec6" fill="#101210">
+  <path d="M105 48l39-22h149l6 6v136l-38 22H105Z" fill="#191c19"/>
+  <path d="M259 51l36-21m-16 66 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7" stroke="#828c80"/>
+  <rect x="100" y="47" width="164" height="146" rx="7"/>
+  <rect x="110" y="57" width="144" height="105" rx="10" stroke="#6b7469" fill="#050705"/>
+  <rect x="117" y="64" width="130" height="91" rx="8" stroke="#485141" fill="url(#scan)"/>
+  <path d="M112 176h17m53 0h51" stroke="#899187" stroke-width="3"/>
+  <path d="M242 176h8" stroke="#baff59" stroke-width="4"/>
+  <path d="M112 194v8h142l36-20v-8m-36 28v-9" fill="none"/>
+  <path d="M97 212h173v9l-21 30H74v-8Z" fill="#171917"/>
+  <path d="M74 243h175l21-31m-21 31v8" stroke="#838a81"/>
+  <path d="M102 216h157l-13 22H87Z" fill="url(#keys)" stroke="none"/>
+  <path d="M143 234h57" stroke="#a2aaa1" stroke-width="4"/>
+  <path d="M314 220c29-22 18-41 2-41h-18" fill="none" stroke="#858e82"/>
+  <path d="M300 218h18l6 6v10l-9 12h-20l-6-6v-7Zm-7 10h28m-13-10-6 10" stroke="#bfc5bd"/>
+ </g>
+ <g fill="none" stroke="#baff59" stroke-width="6" stroke-linecap="square">
+  <path d="m149 91 20 18-20 18"/><path class="cursor" d="M183 128h30"/>
+ </g>
+ <path d="M41 91h7v-7h3v7h7v3h-7v7h-3v-7h-7ZM333 63h5v-5h2v5h5v2h-5v5h-2v-5h-5Z" fill="#baff59"/>
+</svg>
+  </div>
+  <section id="about">
+    <div><div class="number">01 / USE</div><h2>能做什么</h2></div>
+    <div class="body">
+      <p>在 Chat 里提问、改稿，或者点「引用文件」选几份资料。每条消息都会追加到 <code>prompt.md</code>。Mac 读到新消息后，把回复写回去。想用文本编辑器，直接在文件末尾接着写也行。</p>
+      <div class="example">
+        <p><span>01</span>把 <code>筹备记录.txt</code> 放进收件箱，在 Chat 里勾选这份文件。</p>
+        <p><span>02</span>发送「请把时间、地点和报名方式整理成邀请函，保存为 邀请.md」。</p>
+        <p><span>03</span>看到「已保存」后，回到收件箱打开 <code>邀请.md</code>。想改口吻，接着说就行。</p>
+      </div>
+      <p class="note" style="margin-top:22px">双方都能看到收件箱里的内容。调用会消耗处理端的模型额度。仅供可信的合作者之间使用，请勿滥用。</p>
+    </div>
+  </section>
+  <section id="setup">
+    <div><div class="number">02 / SETUP</div><h2>怎么配置</h2></div>
+    <div class="body">
+      <p>先解压完整项目。运行 Codex 的 Mac 需要 Python 3.9 或更高版本，并且已登录 Codex CLI。双机使用时，两台电脑要在同一局域网，或通过 Tailscale 互通。</p>
+      <p>选择<strong>收件箱放在哪台电脑上</strong>。可以双击下面的文件，也可以在项目目录运行对应的一条命令。</p>
+      <div class="tabs" role="group" aria-label="选择使用方式" hidden>
+        <button aria-pressed="true" aria-controls="mac">Mac 共享</button>
+        <button aria-pressed="false" aria-controls="windows">Windows 共享</button>
+        <button aria-pressed="false" aria-controls="local">只用本机</button>
+      </div>
+      <article id="mac">
+        <h3>1. 在 Mac 上双击 Start.command</h3>
+        <p>Chat 会自动打开。第一次用，在「系统设置 → 通用 → 共享 → 文件共享」中添加个人目录里的 <code>InkRelay-Inbox</code>。给协作者的专用账户读写权限，在「选项」里启用 SMB，并允许该账户连接。保持启动窗口开着。</p>
+        <div class="run">Mac · 终端</div><div class="cmd"><code>./Start.command</code></div>
+        <h3>2. 在 Windows 上双击 Connect.cmd</h3>
+        <p>输入 Mac 的 IP 和共享账户信息。脚本会映射网络盘并打开 Chat。点「选择文件夹」，选提示的网络盘，允许读写。下面的 IP 换成你 Mac 的实际地址。</p>
+        <div class="run">Windows · PowerShell</div><div class="cmd"><code>.\Connect.cmd 100.80.12.34</code></div>
+      </article>
+      <article id="windows">
+        <h3>1. 在 Windows 上共享一个空文件夹</h3>
+        <p>新建 <code>Inbox</code>，右键选「显示更多选项 → 授予访问权限 → 特定人员」，给专用账户读写权限。记下这台电脑的 IP 和共享名。</p>
+        <h3>2. 在 Mac 上双击 Mount.command</h3>
+        <p>输入 Windows 共享地址，在访达的登录窗口输入账户信息。连接成功后会初始化收件箱并打开 Chat。把示例地址换成 Windows 的实际地址。</p>
+        <div class="run">Mac · 终端</div><div class="cmd"><code>./Mount.command 'smb://100.80.12.56/Inbox'</code></div>
+        <h3>3. 回到 Windows 打开 Chat</h3>
+        <p>确认 Inbox 里已经有 <code>prompt.md</code>。用 Edge 或 Chrome 打开本页的「打开 Chat」，选择这个文件夹。两台电脑都要保持在线。</p>
+      </article>
+      <article id="local">
+        <h3>在 Mac 上双击 Start.command</h3>
+        <p>它会准备好收件箱，自动打开聊天页，无需设置共享。下次再双击，接着上次聊。Linux 用户可在项目目录运行同一条命令。</p>
+        <div class="run">打开 Chat</div><div class="cmd"><code>./Start.command</code></div>
+        <div class="run">直接在终端聊天</div><div class="cmd"><code>./Start.command --cli</code></div>
+        <div class="run">离线试用 · 只回显，不调用 Codex</div><div class="cmd"><code>./Start.command --demo</code></div>
+      </article>
+      <p class="note" style="margin-top:24px">第一次可以发送 <code>ls</code> 试试。看到文件列表或「共享目录中没有可读取的文档」，说明收发正常。这个测试不花模型额度。</p>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>InkRelay / v0.3.1</span><a href="chat.html">打开 Chat ↗</a></footer>
+<script>
+const tabs = [...document.querySelectorAll('.tabs button')];
+function show(tab) {
+  for (const button of tabs) {
+    const active = button === tab;
+    button.setAttribute('aria-pressed', String(active));
+    document.getElementById(button.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+for (const button of tabs) button.onclick = () => show(button);
+show(tabs.find(button => '#' + button.getAttribute('aria-controls') === location.hash) || tabs[0]);
+document.querySelector('.tabs').hidden = false;
+for (const block of document.querySelectorAll('.cmd')) {
+  const button = document.createElement('button');
+  button.textContent = '复制';
+  button.onclick = async () => {
+    const code = block.querySelector('code');
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = '已复制';
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      window.getSelection().removeAllRanges();
+      window.getSelection().addRange(range);
+      button.textContent = '已选中';
+    }
+    setTimeout(() => button.textContent = '复制', 1400);
+  };
+  block.append(button);
+}
+</script>
+</body>
+</html>

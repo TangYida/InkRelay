@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="same-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>InkRelay / Chat</title>
+<style>
+:root {
+  color-scheme:dark;
+  --paper:#080908; --ink:#f0f2ee; --deep:#baff59; --muted:#a2a79f; --stroke:#2c302b;
+  --accent:#f8bc68; --mint:#222b19; --error:#ff927c;
+  --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--ink); background:var(--paper);
+}
+* {box-sizing:border-box}
+body {margin:0; height:100vh; height:100dvh; display:flex; flex-direction:column}
+[hidden] {display:none!important}
+button, textarea, input {font:inherit; color:inherit}
+button {border:0; border-radius:9px; padding:7px 10px; background:none; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; font-size:14px; transition:background .15s,color .15s}
+button:hover:not(:disabled) {background:#1b1e1a; color:var(--deep)}
+button:disabled {cursor:default; opacity:.48}
+button:focus-visible, input:focus-visible {outline:3px solid var(--deep); outline-offset:2px}
+svg.icon {width:19px; height:19px; flex:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round; fill:none}
+.small {font-size:13px; color:var(--muted)}
+.tool {width:36px; height:36px; padding:0; flex:none; color:#b3b8b0}
+.primary, button.primary:hover:not(:disabled) {background:var(--deep); color:#0b1006; font-weight:650}
+button.primary:hover:not(:disabled) {background:#ceff88}
+.row {display:flex; align-items:center; gap:8px}
+.push {margin-left:auto}
+header {height:72px; flex:none; padding:0 clamp(16px,3.3vw,60px); border-bottom:1px solid var(--stroke)}
+.logo {font:600 21px/1 var(--mono); color:var(--ink); letter-spacing:-.95px}
+.logo svg {width:29px; height:29px}
+#folder {min-width:0; margin-left:14px; color:#c0c5be; padding:6px 9px}
+#folderName {white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:30vw}
+#status {font-size:13px; white-space:nowrap; color:var(--muted)}
+#status::before {content:""; width:7px; height:7px; border-radius:50%; background:var(--deep); box-shadow:0 0 0 3px #baff5914}
+#status.wait::before {background:var(--accent); box-shadow:0 0 0 3px #f8bc6814}
+#status.error {color:var(--error)}
+#status.error::before {background:var(--error)}
+#rawBtn {border:1px solid var(--stroke); color:var(--ink); padding:5px 10px}
+#rawBtn svg {width:17px}
+main {flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; display:flex; flex-direction:column}
+.width {width:min(800px, calc(100% - 44px)); margin-inline:auto}
+#intro {margin:auto; padding:36px 0 clamp(16px,7vh,88px); text-align:center; width:min(650px, calc(100% - 36px))}
+#scene {display:block; width:min(272px,62vw,32vh); height:auto; margin:0 auto 24px}
+h1 {font:650 clamp(27px,4vw,36px)/1.36 var(--sans); color:var(--ink); margin:0; letter-spacing:-.035em}
+#intro p {margin:12px auto 26px; color:var(--muted); text-wrap:balance}
+#connect {padding:12px 24px; font-size:15px; gap:10px; border-radius:7px}
+#connectTip {margin:16px auto 0; max-width:455px; text-wrap:balance}
+#shortcuts {justify-content:center; flex-wrap:wrap}
+#shortcuts button, #attach {border:1px solid #353935; color:#e2e6dd; background:#121412; font-size:13px; padding:7px 13px; border-radius:7px; white-space:nowrap}
+#shortcuts button:hover,#attach:hover {background:var(--mint)}
+#shortcuts .icon, #attach .icon {width:16px; height:16px}
+#transcript {padding:36px 0 20px; overflow-wrap:anywhere; line-height:1.85; font-size:16px}
+.question {width:fit-content; max-width:86%; margin:0 0 26px auto; white-space:pre-wrap; padding:12px 19px; background:#1c201c; color:#f0f3ee; border:1px solid #30362c; border-radius:10px 10px 2px 10px}
+.author {color:var(--deep); font:650 16px var(--mono); letter-spacing:-.5px; gap:8px; margin-bottom:10px}
+.author svg {width:24px; height:26px}
+.author small {font:12px ui-monospace,monospace; color:#93988e; letter-spacing:0; margin-left:4px}
+.answer {white-space:pre-wrap}
+.answer strong, .answer h3 {color:var(--deep)}
+.answer h3 {font-size:18px; display:inline; margin:0}
+code, pre {font: .91em/1.65 ui-monospace,SFMono-Regular,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere}
+code {background:#22261f; color:#cdf797; border-radius:4px; padding:2px 5px}
+pre {margin:.65em 0; background:#151815; padding:13px 15px; border-radius:10px; tab-size:4}
+.copy {font-size:12px; margin:7px 0 28px -6px; padding:4px 7px; color:var(--muted)}
+.copy .icon {width:15px}
+.pending {font-size:14px; color:var(--muted); margin:10px 0 24px}
+.pending::before {content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--accent); margin:0 9px 2px 0; animation:pulse 1.4s ease-in-out infinite alternate}
+@keyframes pulse {to {opacity:.33}}
+@media (prefers-reduced-motion:reduce) {.pending::before {animation:none}}
+#advance {position:absolute; bottom:calc(100% + 8px); left:50%; transform:translateX(-50%); padding:7px 14px; border:1px solid var(--stroke); box-shadow:0 3px 14px #0003; border-radius:7px; background:#121412}
+footer {position:relative; padding:10px 0 max(18px,env(safe-area-inset-bottom)); flex:none}
+#notice {text-align:center; color:var(--error); font-size:14px; margin:0 auto 12px; padding-inline:8px; overflow-wrap:anywhere}
+#composer {border:1px solid #383d36; background:#121412; border-radius:12px; padding:16px 15px 13px; box-shadow:0 5px 25px #0005}
+#composer:focus-within {border-color:#859c6d; box-shadow:0 0 0 2px #baff5908}
+#draft {width:100%; display:block; background:none; resize:none; margin:0 0 10px; padding:0 4px; border:none; outline:none; font-size:16px; line-height:1.6; min-height:50px; max-height:min(24vh,225px)}
+#draft::placeholder {color:#92968e}
+#chips {flex-wrap:wrap; gap:6px; max-height:16vh; overflow:auto; margin:0 2px 9px}
+#chips:empty {display:none}
+#chips button {color:var(--deep); background:var(--mint); overflow-wrap:anywhere; font-size:13px; padding:4px 9px; text-align:left}
+#chips svg {width:15px}
+#send {padding:0; height:39px; width:39px; border-radius:8px; margin-left:6px}
+#send:disabled {opacity:1; background:#2b302a; color:#92998f}
+#send svg {width:21px; height:21px; stroke-width:2}
+#counter {font-variant-numeric:tabular-nums; font-size:12px}
+#counter.over {color:var(--error)}
+#hint {margin:10px 0 0; justify-content:center; font-size:12px; color:var(--muted); text-align:center}
+dialog {width:min(510px,92vw); max-height:82vh; max-height:82dvh; padding:0; border-radius:12px; color:inherit; border:1px solid var(--stroke); box-shadow:0 12px 65px #0007; background:var(--paper)}
+dialog::backdrop {background:#000a; backdrop-filter:blur(3px)}
+.panel {display:flex; flex-direction:column; max-height:80vh; max-height:80dvh; padding:17px 21px 20px; gap:14px}
+h2 {font:650 21px/1.45 var(--sans); margin:0; color:var(--deep)}
+.panel h3 {font-size:15px; color:var(--deep); margin:22px 0 4px}
+.panel h3:first-child {margin-top:0}
+.panel p {font-size:14px; margin:0 0 10px}
+.scroll {overflow:auto; overflow-wrap:anywhere; min-height:0}
+#raw {width:min(760px,92vw)}
+#source {margin:0; font-size:14px; user-select:text}
+#search {background:#121412; border:1px solid var(--stroke); padding:8px 11px; border-radius:8px; min-width:0; flex:none}
+#fileList {min-height:100px; max-height:45vh}
+#fileList label {display:flex; align-items:center; padding:9px 6px; cursor:pointer; gap:10px; font-size:14px; border-bottom:1px solid var(--stroke)}
+#fileList label:hover {background:var(--mint)}
+input[type=checkbox] {width:16px; height:16px; flex:none; accent-color:var(--deep)}
+@media (max-width:620px) {
+  header {height:59px; padding:0 12px; gap:4px!important}
+  .logo {font-size:18px; gap:5px}
+  .logo svg {width:26px; height:28px}
+  #folder {margin-left:0; padding:5px; gap:4px; font-size:13px}
+  #folderName {max-width:22vw}
+  #status {font-size:12px; padding:7px}
+  #rawBtn {padding:7px; border:none}
+  #rawBtn span, #helpBtn span, .keyboard {display:none}
+  #intro {padding:26px 0}
+  #intro p {margin:10px auto 20px; font-size:14px}
+  #scene {width:min(230px,67vw,30vh); margin-bottom:16px}
+  .width {width:calc(100% - 26px)}
+  #shortcuts {gap:6px}
+  #shortcuts button {padding:6px 9px; font-size:12px; gap:5px}
+  #transcript {font-size:15px; padding:24px 4px 6px}
+  #composer {padding:13px 12px 10px}
+  footer {padding-bottom:max(10px,env(safe-area-inset-bottom))}
+  .question {max-width:92%}
+}
+@media (max-height:620px) {#scene {width:145px} #intro {padding:18px 0} #intro p {margin:8px 0 12px}}
+@media (max-height:460px) {#scene, #hint {display:none} header {height:48px} #draft {min-height:28px}}
+::selection {background:#baff59; color:#080908}
+#draft {caret-color:var(--deep)}
+#attach:hover:not(:disabled),#shortcuts button:hover:not(:disabled) {border-color:#67795a; color:var(--deep)}
+#intro p, #connectTip {line-height:1.8}
+.logo::after {content:"/ Chat"; color:#92988f; font:400 14px var(--mono); letter-spacing:0}
+@media (max-width:720px){.logo::after{display:none}}
+@media (prefers-reduced-motion:no-preference) {
+  .cursor {animation:blink 1.3s steps(2,end) infinite}
+  @keyframes blink {50% {opacity:.2}}
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <symbol id="mark" viewBox="0 0 32 32">
+    <rect x="1" y="1" width="30" height="30" rx="6" fill="#baff59"/>
+    <path d="m8 10 6 6-6 6m9 0h7" fill="none" stroke="#080908" stroke-width="2.7" stroke-linecap="square"/>
+  </symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7v12a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-9L9 4H4a1 1 0 0 0-1 1zm0 3h18"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M9.5 9a2.56 2.56 0 1 1 4 2.2c-1 .75-1.5 1.1-1.5 2.3M12 17h.01" stroke-width="1.9"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8zm0 0v5h5M9 12h6m-6 4h4"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.5M4 12h.5M4 18h.5" stroke-width="2"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><rect x="2.5" y="4" width="19" height="16" rx="2"/><path d="M3 9h18M6 6.5h.1m3 0h.1"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24"><path d="m8 12 7.1-7.1a4.2 4.2 0 0 1 6 6L12 20a6.1 6.1 0 0 1-8.6-8.6L13 2m5.1 6-9.5 9.5a2.1 2.1 0 0 1-3-3L14 6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+</defs>
+</svg>
+<header class="row">
+  <div class="logo row"><svg aria-hidden="true"><use href="#mark"/></svg>InkRelay</div>
+  <button hidden id="folder"><svg class="icon"><use href="#i-folder"/></svg><span id="folderName"></span></button>
+  <div class="push"></div>
+  <button hidden id="status" title="重新读取 prompt.md">同步中</button>
+  <button hidden id="rawBtn" title="查看 prompt.md 原文" aria-label="查看 prompt.md 原文"><svg class="icon"><use href="#i-doc"/></svg><span>查看原文</span></button>
+  <button id="helpBtn" aria-label="使用说明"><svg class="icon"><use href="#i-help"/></svg><span>使用说明</span></button>
+</header>
+<main id="feed">
+  <section id="intro">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 278" id="scene" aria-hidden="true">
+ <defs>
+  <pattern id="dot" width="12" height="12" patternUnits="userSpaceOnUse"><path d="M1 1h1v1H1z" fill="#434842"/></pattern>
+  <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 0h4" stroke="#344328" stroke-width=".85"/></pattern>
+  <pattern id="keys" width="14" height="10" patternUnits="userSpaceOnUse" patternTransform="skewX(-28)"><rect width="11" height="7" x="1" y="1" rx=".7" fill="#080908" stroke="#828981"/></pattern>
+ </defs>
+ <rect x="6" y="6" width="388" height="266" fill="url(#dot)"/>
+ <g stroke="#5f675c" stroke-width="1.1"><path d="M7 15h16M15 7v16m362-8h16m-8-8v16M7 263h16m-8-8v16m362-8h16m-8-8v16"/></g>
+ <g stroke-linejoin="round" stroke-width="2" stroke="#c7cec6" fill="#101210">
+  <path d="M105 48l39-22h149l6 6v136l-38 22H105Z" fill="#191c19"/>
+  <path d="M259 51l36-21m-16 66 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7m-13 13 13-7" stroke="#828c80"/>
+  <rect x="100" y="47" width="164" height="146" rx="7"/>
+  <rect x="110" y="57" width="144" height="105" rx="10" stroke="#6b7469" fill="#050705"/>
+  <rect x="117" y="64" width="130" height="91" rx="8" stroke="#485141" fill="url(#scan)"/>
+  <path d="M112 176h17m53 0h51" stroke="#899187" stroke-width="3"/>
+  <path d="M242 176h8" stroke="#baff59" stroke-width="4"/>
+  <path d="M112 194v8h142l36-20v-8m-36 28v-9" fill="none"/>
+  <path d="M97 212h173v9l-21 30H74v-8Z" fill="#171917"/>
+  <path d="M74 243h175l21-31m-21 31v8" stroke="#838a81"/>
+  <path d="M102 216h157l-13 22H87Z" fill="url(#keys)" stroke="none"/>
+  <path d="M143 234h57" stroke="#a2aaa1" stroke-width="4"/>
+  <path d="M314 220c29-22 18-41 2-41h-18" fill="none" stroke="#858e82"/>
+  <path d="M300 218h18l6 6v10l-9 12h-20l-6-6v-7Zm-7 10h28m-13-10-6 10" stroke="#bfc5bd"/>
+ </g>
+ <g fill="none" stroke="#baff59" stroke-width="6" stroke-linecap="square">
+  <path d="m149 91 20 18-20 18"/><path class="cursor" d="M183 128h30"/>
+ </g>
+ <path d="M41 91h7v-7h3v7h7v3h-7v7h-3v-7h-7ZM333 63h5v-5h2v5h5v2h-5v5h-2v-5h-5Z" fill="#baff59"/>
+</svg>
+    <h1 id="heading">连接收件箱</h1>
+    <p id="lead">选择装有 <code>prompt.md</code> 的文件夹，接着上次聊。</p>
+    <div id="welcome">
+      <button class="primary" id="connect"><svg class="icon"><use href="#i-folder"/></svg>选择文件夹</button>
+      <div id="connectTip" class="small">用桌面版 Edge 或 Chrome 打开，并允许读写。</div>
+    </div>
+    <div id="shortcuts" class="row" hidden>
+      <button data-template="ls"><svg class="icon"><use href="#i-list"/></svg>列出文件</button>
+      <button data-template="请把资料整理成三条要点，保存为 摘要.md"><svg class="icon"><use href="#i-doc"/></svg>整理资料</button>
+      <button data-template="生成网页：邀请.html&#10;请根据资料制作一页活动邀请函。"><svg class="icon"><use href="#i-web"/></svg>生成网页</button>
+    </div>
+    <noscript>请在启用 JavaScript 的浏览器中打开。</noscript>
+  </section>
+  <section id="transcript" class="width" aria-label="对话记录" hidden></section>
+</main>
+<footer class="width">
+  <button id="advance" hidden>回到最新消息 ↓</button>
+  <div id="notice" role="alert" hidden></div>
+  <div id="controls" hidden>
+    <div id="composer">
+      <div class="row" id="chips"></div>
+      <textarea id="draft" rows="1" aria-label="消息" placeholder="输入消息，或引用共享文件夹中的资料…" autocomplete="off"></textarea>
+      <div class="row">
+        <button id="attach"><svg class="icon"><use href="#i-clip"/></svg>引用文件</button>
+        <span class="push small" id="counter"></span>
+        <button class="primary" id="send" title="发送" aria-label="发送" disabled><svg class="icon"><use href="#i-send"/></svg></button>
+      </div>
+    </div>
+    <div class="row" id="hint"><span id="feedback" role="status">发送后写入 prompt.md</span><span class="keyboard">·　Enter 发送　Shift + Enter 换行</span></div>
+  </div>
+</footer>
+<dialog id="picker" aria-labelledby="pickerTitle"><div class="panel">
+  <div class="row"><h2 id="pickerTitle">引用共享文件</h2><button class="tool push close" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <input type="search" id="search" placeholder="搜索文件名或路径" aria-label="搜索文件" autocomplete="off">
+  <div class="scroll" id="fileList"></div>
+  <div class="row"><span class="small" id="fileCount"></span><button class="push close">取消</button><button class="primary" id="confirmFiles">确定</button></div>
+</div></dialog>
+<dialog id="raw" aria-labelledby="rawTitle"><div class="panel">
+  <div class="row"><h2 id="rawTitle">prompt.md</h2><span class="small" id="size"></span><button class="push" id="copySource"><svg class="icon"><use href="#i-copy"/></svg>复制</button><button class="tool close" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <pre id="source" class="scroll"></pre>
+</div></dialog>
+<dialog id="help" aria-labelledby="helpTitle"><div class="panel">
+  <div class="row"><h2 id="helpTitle">使用说明</h2><button class="tool push close" aria-label="关闭"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <div class="scroll">
+    <h3>在 Windows 上连接</h3>
+    <p>如果文件夹在 Mac 上，先双击 <code>Connect.cmd</code>，输入 Mac 的地址，按提示登录。用 Edge 或 Chrome 点「选择文件夹」，选刚连接的收件箱。两台电脑都能看到同一份对话。</p>
+    <h3>在 Mac 上使用</h3>
+    <p>双击 <code>Start.command</code> 就能启动本机服务并打开 Chat。默认收件箱在个人目录下的 <code>InkRelay-Inbox</code>。如果文件夹放在 Windows 上，改用 <code>Mount.command</code>，输入共享地址。</p>
+    <p>只想先试试？在项目目录执行 <code>./Start.command --demo</code>，体验离线回显。</p>
+    <h3>发送与接收</h3>
+    <p>发送时整条消息才会写入文件。收到回执后，处理端会把答复写回同一份文件。等待期间可起草下一条，草稿只留在当前页面。请与其他编辑者轮流提交。</p>
+    <h3>引用与交付</h3>
+    <p>先把资料放进共享文件夹，再点「引用文件」。每次最多 6 份，每份 64 KiB，合计 128 KiB。生成的文稿和网页保存在共享文件夹中。</p>
+    <pre>请总结讨论要点，保存为 纪要.md</pre>
+    <pre>生成网页：邀请.html
+请制作一页活动邀请函。</pre>
+  </div>
+</div></dialog>
+<script id="protocol">
+'use strict';
+// The journal belongs to watch. Reconstruct the public conversation from its
+// paired receipt/reply lines, including edits queued during a slow inference.
+function parseTranscript(text, knownEnd = 0) {
+  const turns = [];
+  const receipt = /^> \*\*InkRelay · 已接收\*\* `([0-9a-f]{10})`[ \t]*$/gm;
+  let start = 0, queued = '';
+  const join = (a, b) => [a, b.trim()].filter(Boolean).join('\n\n');
+  for (const match of text.matchAll(receipt)) {
+    if (match.index < start) continue;
+    const turn = {question: join(queued, text.slice(start, match.index)), id: match[1], answer: null};
+    turns.push(turn);
+    start = match.index + match[0].length;
+    const label = '\n**InkRelay · 回复** `' + turn.id + '`\n';
+    const reply = text.indexOf(label, start);
+    if (reply < 0) {
+      queued = text.slice(start).trim();
+      start = text.length;
+      break;
+    }
+    queued = text.slice(start, reply).trim();
+    const body = reply + label.length;
+    // The next receipt records the previous closing rule's end in UTF-16
+    // units. Before it arrives we can reuse the last complete snapshot.
+    // Old random IDs are only hints and must never split ordinary prose.
+    receipt.lastIndex = body;
+    const next = receipt.exec(text);
+    const span = text.slice(body, next ? next.index : text.length);
+    const recordedEnd = next ? parseInt(next[1].slice(-5), 16) : 0;
+    // Legacy file confirmations from publish_document occupy a single line.
+    // Only use that clue between receipts, and prefer an exact offset.
+    const saved = next && /^\n(?:已保存「[^」\n]+」（\d+ 个字符）。|已确认「[^」\n]+」中有本次请求的完整正文。)\n\n/.exec(span);
+    let preferred, boundary, fallback;
+    for (const rule of span.matchAll(/^---[ \t]*$/gm)) {
+      fallback = rule;
+      const end = rule.index + rule[0].length;
+      const markerEnd = body + rule.index + 3;  // exclude editor-added spaces
+      if ((markerEnd === knownEnd || markerEnd === recordedEnd) &&
+          span.startsWith('\n\n', rule.index - 2)) {
+        preferred = rule;
+        break;
+      }
+      if (saved && rule.index === saved[0].length) preferred = rule;
+      if (span.startsWith('\n\n', rule.index - 2) &&
+          (span.startsWith('\n\n', end) || span.length - end < 2)) boundary = rule;
+    }
+    boundary = preferred || boundary || fallback;
+    if (!boundary) { start = text.length; break; }
+    turn.answer = span.slice(0, boundary.index).trim();
+    start = body + boundary.index + boundary[0].length;
+  }
+  const tail = join(queued, text.slice(start));
+  if (tail) turns.push({question: tail, id: '', answer: null});
+  return turns;
+}
+
+function composeMessage(text, attachments) {
+  const lines = text.trim().split('\n');
+  const page = /^(?:请)?(?:生成网页|制作网页|\/page)/i.test(lines[0]);
+  lines.splice(page ? 1 : 0, 0, ...attachments.map(path => '附件：' + path));
+  return lines.join('\n');
+}
+
+const MiB = 1024 * 1024, maxInput = 16000, encoder = new TextEncoder();
+function decode(bytes) {
+  let text;
+  try { text = new TextDecoder('utf-8', {fatal: true}).decode(bytes).replace(/\r\n/g, '\n'); }
+  catch { throw Error('请用 UTF-8 编码保存 prompt.md。'); }
+  if (/[\0\r]/.test(text)) throw Error('请使用 UTF-8 纯文本和 LF 或 CRLF 换行。');
+  return text;
+}
+
+async function readBytes(handle, limit = MiB) {
+  const file = await handle.getFile();
+  if (file.size > limit) throw Error(limit === MiB ? '文件超过 1 MiB，请先归档对话。' : '目录标记无效。');
+  return new Uint8Array(await file.arrayBuffer());
+}
+
+function sameBytes(a, b) {
+  return a.length === b.length && a.every((byte, i) => b[i] === byte);
+}
+
+// File System Access stages changes until close(). Recheck the live file
+// and the share marker before committing. Never retry an uncertain write.
+async function appendFile(handle, expected, message, checkMarker = async () => {}) {
+  const before = decode(expected);
+  if (!message.trim() || /[\0\r]/.test(message) || [...message].length > maxInput)
+    throw Error('请输入 1 至 16,000 字的有效消息。');
+  if (parseTranscript(before).some(t => t.answer === null))
+    throw Error('请等上一条消息回复后再发送。');
+  const prefix = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+  const addition = prefix + message.trim() + '\n';
+  const bytes = encoder.encode(expected.includes(13) ? addition.replace(/\n/g, '\r\n') : addition);
+  if (expected.length + bytes.length > MiB - 40 * 1024)
+    throw Error('收件箱剩余空间不足，请先归档对话。');
+  async function verify() {
+    await checkMarker();
+    if (!sameBytes(expected, await readBytes(handle)))
+      throw Error('文件已有变化，请核对最新对话后再发送。');
+  }
+  await verify();
+  const stream = await handle.createWritable({keepExistingData: true, mode: 'exclusive'});
+  try {
+    await stream.write({type: 'write', position: expected.length, data: bytes});
+    await verify();
+    await stream.close();
+  } catch (error) {
+    await stream.abort().catch(() => {});
+    throw error;
+  }
+  const saved = await readBytes(handle);
+  if (!sameBytes(saved.subarray(0, expected.length), expected) ||
+      !sameBytes(saved.subarray(expected.length, expected.length + bytes.length), bytes))
+    throw Error('无法确认写入结果，请先查看原文，避免重复发送。');
+  return saved;
+}
+
+async function folderClient(folder) {
+  const markerBytes = async () => readBytes(await folder.getFileHandle('.inkrelay-id'), 64);
+  const marker = await markerBytes();
+  if (marker.length !== 32 || !/^[0-9a-f]{32}$/.test(decode(marker)))
+    throw Error('请选择由 InkRelay 初始化的收件箱。');
+  async function checkMarker() {
+    if (!sameBytes(marker, await markerBytes())) throw Error('收件箱标记已变化，请重新选择文件夹。');
+  }
+  const inbox = () => folder.getFileHandle('prompt.md');
+  const state = bytes => ({bytes, text:decode(bytes), size:bytes.length, name:folder.name});
+  async function list() {
+    await checkMarker();
+    const files = [];
+    let count = 0;
+    async function visit(dir, prefix, depth) {
+      for await (const [name, entry] of dir.entries()) {
+        if (++count > 2048) throw Error('目录超过 2,048 项，请缩小共享范围。');
+        const path = prefix + name;
+        if (name.startsWith('.') || name.trim() !== name || /[:/\\\x00-\x1f\x7f]/.test(name) || path.length > 512) continue;
+        if (entry.kind === 'directory' && depth < 8) await visit(entry, path + '/', depth + 1);
+        if (entry.kind === 'file' && !/^prompt\.md$/i.test(name) && /\.(md|txt|csv|tsv|json)$/i.test(name))
+          files.push(path);
+      }
+    }
+    await visit(folder, '', 0);
+    return files.sort((a,b) => a.localeCompare(b, 'zh-CN'));
+  }
+  return {
+    async read() {
+      await checkMarker();
+      return state(await readBytes(await inbox()));
+    },
+    list,
+    async send(current, message) {
+      return state(await appendFile(await inbox(), current.bytes, message, checkMarker));
+    }
+  };
+}
+</script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const draft = $('draft'), feed = $('feed');
+const local = location.protocol === 'http:' && location.hostname === '127.0.0.1' && !!location.hash;
+const token = local ? location.hash.slice(1) : '';
+let client, snapshot, turns = [], attachments = [];
+let sending = false, reading = false, switching = false, offline = false;
+let pickerSession = 0, waitSince = 0, knownEnd = 0;
+
+function node(tag, value, css) {
+  const el = document.createElement(tag);
+  if (value !== undefined) el.textContent = value;
+  if (css) el.className = css;
+  return el;
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const use = document.createElementNS(svg.namespaceURI, 'use');
+  use.setAttribute('href', '#' + name);
+  svg.setAttribute('aria-hidden', 'true');
+  if (name !== 'mark') svg.setAttribute('class', 'icon');
+  svg.append(use);
+  return svg;
+}
+
+// Two transports, one inbox protocol. The local server has no model endpoint.
+async function api(path, body) {
+  const options = {headers: {'X-InkRelay':token}, cache:'no-store', redirect:'error'};
+  if (body) {
+    options.method = 'POST';
+    options.body = JSON.stringify(body);
+    options.headers['Content-Type'] = 'application/json';
+  }
+  let response, data;
+  try {
+    response = await fetch('/api/' + path, options);
+    data = await response.json();
+  } catch { throw Error('无法连接本机界面，请检查启动窗口是否还开着。'); }
+  if (!response.ok) throw Error(data.error || '读取失败，请重新连接。');
+  return data;
+}
+const loopback = {
+  read: () => api('inbox'),
+  list: async () => (await api('files')).files,
+  send: (current, message) => api('send', {version:current.version, message})
+};
+
+function describe(error) {
+  const messages = {
+    NotFoundError:'未找到 prompt.md 或 .inkrelay-id，请检查共享连接并选择已初始化的收件箱。',
+    NotAllowedError:'无法读写收件箱，请重新选择文件夹并允许读写。',
+    SecurityError:'请在独立的桌面浏览器窗口中打开 chat.html。',
+    NoModificationAllowedError:'文件正被其他窗口占用，请稍后核对记录。',
+    NotReadableError:'无法读取文件，请检查挂载和读写权限。'
+  };
+  return messages[error.name] || error.message || '无法连接收件箱。';
+}
+function notify(text = '') {
+  $('notice').textContent = text;
+  $('notice').hidden = !text;
+}
+
+async function connect() {
+  if (sending || switching) return;
+  if (!window.showDirectoryPicker) return $('help').showModal();
+  if (draft.value || attachments.length) {
+    notify('切换前请先发送或清除草稿和已选附件。');
+    return;
+  }
+  switching = true;
+  updateControls();
+  try {
+    const dir = await window.showDirectoryPicker({id:'inkrelay', mode:'readwrite'});
+    const next = await folderClient(dir);
+    const data = await next.read();
+    client = next;
+    snapshot = null;
+    notify();
+    display(data, true);
+    draft.focus();
+  } catch (error) {
+    if (error.name !== 'AbortError') notify(describe(error));
+  } finally { switching = false; updateControls(); }
+}
+
+// Only create text and known formatting elements. Content from the shared
+// drive never becomes HTML, an executable link, or a network request.
+function formatAnswer(el, value) {
+  const parts = value.split(/^```[^\n]*\n([\s\S]*?)^```[ \t]*$/gm);
+  parts.forEach((part, i) => {
+    if (i % 2) { el.append(node('pre', part.replace(/\n$/, ''))); return; }
+    let pos = 0;
+    for (const match of part.matchAll(/^#{1,4} (.+)$|\*\*([^*\n]+)\*\*|`([^`\n]+)`/gm)) {
+      el.append(part.slice(pos, match.index));
+      el.append(node(match[1] ? 'h3' : match[2] ? 'strong' : 'code', match[1] || match[2] || match[3]));
+      pos = match.index + match[0].length;
+    }
+    el.append(part.slice(pos));
+  });
+}
+async function copy(button, text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = [...button.childNodes];
+    button.disabled = true;
+    button.textContent = '已复制';
+    setTimeout(() => { button.replaceChildren(...old); button.disabled = false; }, 1400);
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents(button.id === 'copySource' ? $('source') : button.previousElementSibling);
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    button.title = '已选中文字，请使用系统复制快捷键';
+  }
+}
+function renderTranscript() {
+  const log = $('transcript');
+  log.replaceChildren();
+  for (const {question, id, answer} of turns) {
+    log.append(node('div', question, 'question'));
+    if (answer === null) {
+      log.append(node('div', id ? '处理端已接收，等待回复' : '已写入 prompt.md，等待处理端接收', 'pending'));
+      continue;
+    }
+    const author = node('div', undefined, 'author row');
+    author.append(icon('mark'), 'InkRelay', node('small', '#' + id));
+    const content = node('div', undefined, 'answer');
+    formatAnswer(content, answer);
+    const button = node('button', undefined, 'copy');
+    button.append(icon('i-copy'), '复制回复');
+    button.onclick = () => copy(button, answer);
+    log.append(author, content, button);
+  }
+}
+function toBottom() {
+  feed.scrollTop = feed.scrollHeight;
+  $('advance').hidden = true;
+}
+function pending() { return turns.some(t => t.answer === null); }
+function display(data, jump = false) {
+  if (offline) { offline = false; notify(); }
+  const old = snapshot;
+  snapshot = data;
+  if (old && old.text === data.text) { updateControls(); return; }
+  const nearEnd = feed.scrollHeight - feed.clientHeight - feed.scrollTop < 85;
+  if (!old || !data.text.startsWith(old.text.slice(0, knownEnd))) knownEnd = 0;
+  turns = parseTranscript(data.text, knownEnd);
+  if (!pending()) knownEnd = data.text.trimEnd().length;
+  waitSince = pending() ? Date.now() : 0;
+  $('folderName').textContent = data.name;
+  $('folder').title = local ? '查看当前收件箱' : '切换收件箱';
+  for (const id of ['folder','status','rawBtn','controls','shortcuts']) $(id).hidden = false;
+  $('intro').hidden = !!turns.length;
+  $('transcript').hidden = !turns.length;
+  $('welcome').hidden = true;
+  $('heading').textContent = '发一条消息';
+  $('lead').textContent = '直接提问，或选一份文件让助手读一读。';
+  $('source').textContent = data.text || '文件为空';
+  $('size').textContent = (data.size / 1024).toFixed(1) + ' KiB';
+  renderTranscript();
+  updateControls();
+  if (nearEnd || jump || !turns.length) toBottom();
+  else $('advance').hidden = false;
+}
+
+function updateControls() {
+  const message = composeMessage(draft.value, attachments);
+  const length = [...message].length;
+  const waiting = pending(), locked = sending || switching;
+  $('status').textContent = offline ? '连接中断' : sending ? '写入中' : waiting ? '等待回复' : '已同步';
+  $('status').className = offline ? 'error' : waiting || sending ? 'wait' : '';
+  $('send').disabled = !snapshot || locked || offline || waiting || !draft.value.trim() || length > maxInput;
+  $('counter').textContent = length ? length.toLocaleString('en-US') + ' / 16,000' : '';
+  $('counter').classList.toggle('over', length > maxInput);
+  $('feedback').textContent = waiting ? '可先起草，收到回复后再发送' : '发送后写入 prompt.md';
+  if (waitSince && Date.now() - waitSince > 20000 && !turns.some(t => t.id && t.answer === null))
+    $('feedback').textContent = '仍未收到回执，请检查处理端的启动窗口';
+  $('attach').disabled = locked || offline;
+  $('folder').disabled = $('connect').disabled = locked;
+  draft.readOnly = locked;
+}
+async function refresh() {
+  if (!client || reading || sending || switching) return;
+  const target = client, before = snapshot;
+  const current = () => client === target && snapshot === before && !sending && !switching;
+  reading = true;
+  try { const data = await target.read(); if (current()) display(data); }
+  catch (error) { if (current()) { offline = true; notify(describe(error)); updateControls(); } }
+  finally { reading = false; }
+}
+function resizeDraft() {
+  draft.style.height = 'auto';
+  draft.style.height = draft.scrollHeight + 'px';
+  updateControls();
+}
+function renderChips() {
+  $('chips').replaceChildren();
+  for (const name of attachments) {
+    const remove = node('button', name);
+    remove.append(icon('i-close'));
+    remove.setAttribute('aria-label', '取消引用 ' + name);
+    remove.onclick = () => {
+      if (!sending) { attachments = attachments.filter(f => f !== name); renderChips(); }
+    };
+    $('chips').append(remove);
+  }
+  updateControls();
+}
+async function send() {
+  if ($('send').disabled) return;
+  const message = composeMessage(draft.value, attachments);
+  if (/[\r\0]/.test(message)) return notify('请移除无效字符后重试。');
+  sending = true;
+  notify();
+  updateControls();
+  try {
+    const data = await client.send(snapshot, message);
+    draft.value = '';
+    attachments = [];
+    renderChips();
+    resizeDraft();
+    display(data, true);
+  } catch (error) {
+    notify(describe(error) + ' 草稿已保留，请核对记录。');
+  } finally {
+    sending = false;
+    updateControls();
+    draft.focus();
+    refresh();
+  }
+}
+
+async function pickFiles() {
+  const picker = $('picker'), list = $('fileList'), search = $('search');
+  const session = ++pickerSession, target = client;
+  const current = () => picker.open && session === pickerSession && target === client;
+  const selected = new Set(attachments);
+  search.value = '';
+  search.oninput = null;
+  list.textContent = '正在查看共享文件夹…';
+  $('fileCount').textContent = '';
+  $('confirmFiles').disabled = true;
+  picker.showModal();
+  search.focus();
+  try {
+    const files = await target.list();
+    if (!current()) return;
+    const count = () => {
+      $('fileCount').textContent = '已选 ' + selected.size + ' / 6';
+      for (const box of list.querySelectorAll('input')) box.disabled = !box.checked && selected.size >= 6;
+    };
+    function filter() {
+      const query = search.value.toLowerCase().trim();
+      list.replaceChildren();
+      for (const path of files) {
+        if (!path.toLowerCase().includes(query)) continue;
+        const label = node('label'), box = node('input');
+        box.type = 'checkbox';
+        box.checked = selected.has(path);
+        box.onchange = () => { if (box.checked) selected.add(path); else selected.delete(path); count(); };
+        label.append(box, node('span', path));
+        list.append(label);
+      }
+      if (!list.childElementCount) list.textContent = files.length ? '没有匹配的文件。' :
+        '请先把 MD、TXT、CSV、TSV 或 JSON 文件放进收件箱，再点「引用文件」。';
+      count();
+    }
+    search.oninput = filter;
+    $('confirmFiles').disabled = false;
+    $('confirmFiles').onclick = () => {
+      attachments = [...selected];
+      renderChips();
+      picker.close();
+      draft.focus();
+    };
+    filter();
+  } catch (error) { if (current()) list.textContent = describe(error); }
+}
+$('connect').onclick = connect;
+$('folder').onclick = () => local ? $('raw').showModal() : connect();
+$('status').onclick = () => { notify(); refresh(); };
+$('send').onclick = send;
+$('advance').onclick = toBottom;
+$('attach').onclick = pickFiles;
+$('rawBtn').onclick = () => $('raw').showModal();
+$('copySource').onclick = () => copy($('copySource'), snapshot.text);
+$('helpBtn').onclick = () => $('help').showModal();
+for (const button of document.querySelectorAll('.close')) button.onclick = () => button.closest('dialog').close();
+for (const button of document.querySelectorAll('[data-template]')) {
+  button.onclick = () => {
+    if (sending || switching) return;
+    if (draft.value.trim()) return notify('请先发送或清除当前草稿，再选择示例。');
+    notify();
+    draft.value = button.dataset.template;
+    resizeDraft();
+    draft.focus();
+    draft.select();
+  };
+}
+draft.oninput = () => { if (!offline) notify(); resizeDraft(); };
+draft.onkeydown = event => {
+  if (event.key === 'Enter' && !event.shiftKey && !event.isComposing && event.keyCode !== 229) {
+    event.preventDefault();
+    if (!event.repeat) send();
+  }
+};
+feed.onscroll = () => {
+  $('advance').hidden = !turns.length || feed.scrollHeight - feed.clientHeight - feed.scrollTop < 100;
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+window.addEventListener('beforeunload', event => {
+  if (sending || draft.value || attachments.length) { event.preventDefault(); event.returnValue = true; }
+});
+if (local) {
+  $('heading').textContent = '正在读取收件箱';
+  $('lead').textContent = '正在打开本机的对话…';
+  $('welcome').hidden = true;
+  client = loopback;
+  refresh();
+} else if (!window.showDirectoryPicker) {
+  $('connect').textContent = '查看打开方式';
+  $('connectTip').textContent = '当前浏览器无法直接读写文件夹。请用桌面版 Edge 或 Chrome 打开，或在 Mac 上双击 Start.command。';
+}
+setInterval(() => { if (!document.hidden) refresh(); }, 1500);
+</script>
+</body>
+</html>
